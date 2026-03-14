@@ -34,18 +34,23 @@ BS_:
 
 BU_: TCM ECM ICM
 
-BO_ 256 GEARBOX_STATUS: 1 TCM
+BO_ 256 GEARBOX_STATUS: 3 TCM
  SG_ Current_Gear : 0|8@1+ (1,0) [0|5] "" ECM,ICM
+ SG_ Clutch_Engaged : 8|1@1+ (1,0) [0|1] "" ECM,ICM
+ SG_ Transmission_Temp : 9|8@1+ (1,-40) [-40|210] "C" ICM
 
-BO_ 512 ENGINE_STATUS: 2 ECM
+BO_ 512 ENGINE_STATUS: 4 ECM
  SG_ Engine_RPM : 0|16@1+ (1,0) [0|8000] "rpm" ICM
+ SG_ Throttle_Position : 16|8@1+ (0.5,0) [0|100] "%" ICM
+ SG_ Engine_Temp : 24|8@1+ (1,-40) [-40|210] "C" ICM
 
-BO_ 768 VEHICLE_SPEED: 2 ECM
+BO_ 768 VEHICLE_DYNAMICS: 8 ECM
  SG_ Speed_Kmh : 0|16@1+ (0.1,0) [0|350] "km/h" ICM
+ SG_ Brake_Pedal_Active : 16|1@1+ (1,0) [0|1] "" ICM
+ SG_ Fuel_Consumption : 17|8@1+ (0.2,0) [0|50] "L/100km" ICM
+ SG_ Odometer_Km : 25|32@1+ (0.001,0) [0|4000000] "km" ICM
 
 CM_ BU_ TCM "Transmission Control Module";
 CM_ BU_ ECM "Engine Control Module";
 CM_ BU_ ICM "Instrument Cluster Module";
-CM_ BO_ 256 "Mensagem enviada pela transmissao com a marcha atual";
-CM_ BO_ 512 "Mensagem enviada pelo motor com a rotacao (RPM)";
-CM_ BO_ 768 "Mensagem enviada pelo motor com a velocidade calculada";
+

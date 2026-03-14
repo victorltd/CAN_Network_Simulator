@@ -3,73 +3,61 @@ import cantools
 import time
 import csv
 
-# 1. Carrega o contrato da rede
 db = cantools.database.load_file('network_v1.dbc')
-
-# 2. Conecta ao barramento virtual UDP
 bus = can.interface.Bus(interface='udp_multicast', channel='224.0.0.1')
 
 def carregar_perfil_marchas(arquivo):
-    """Le o arquivo CSV e retorna uma lista de tuplas (tempo, marcha)."""
     perfil = []
     try:
         with open(arquivo, 'r') as f:
             reader = csv.reader(f)
-            next(reader)  # Pular o cabecalho
+            next(reader)
             for row in reader:
-                if row:
-                    perfil.append((float(row[0]), int(row[1])))
+                if row: perfil.append((float(row[0]), int(row[1])))
     except FileNotFoundError:
-        print(f"Aviso: Arquivo {arquivo} nao encontrado. Iniciando em Neutro (0).")
         perfil.append((0.0, 0))
     return perfil
 
-def obter_marcha_atual(perfil, tempo_decorrido):
-    """Compara o tempo atual com o perfil do CSV para definir a marcha."""
-    marcha = 0  # Neutro por padrao
-    for tempo_mudanca, marcha_mudanca in perfil:
-        if tempo_decorrido >= tempo_mudanca:
-            marcha = marcha_mudanca
-        else:
-            break  # Como o CSV e cronologico, podemos interromper a busca
-    return marcha
-
 def iniciar_tcm():
-    print("TCM (Transmission Control Module) Iniciado.")
-    print("Transmitindo M1 (GEARBOX_STATUS) a 5Hz (200ms)...")
-    
+    print("TCM V2 Iniciado (Gear, Clutch, Temp).")
     perfil_marchas = carregar_perfil_marchas('marchas_profile.csv')
     start_time = time.time()
     
+    trans_temp = 30.0 # Começa com o fluido a 30°C
+    
     try:
         while True:
-            # Controle de tempo da simulacao
             tempo_decorrido = time.time() - start_time
             
-            # Logica de negocio: Qual a marcha agora?
-            marcha_atual = obter_marcha_atual(perfil_marchas, tempo_decorrido)
+            # 1. Lógica da Marcha
+            marcha_atual = 0
+            for t_mudanca, m_mudanca in perfil_marchas:
+                if tempo_decorrido >= t_mudanca: marcha_atual = m_mudanca
+                else: break
             
-            # Encapsulamento de Dados (Camada de Apresentacao/Sessao)
+            # 2. Lógica da Embreagem (Se marcha > 0, embreagem acoplada)
+            clutch = 1 if marcha_atual > 0 else 0
+            
+            # 3. Lógica Térmica (Esquenta 0.1°C por segundo até 85°C)
+            if trans_temp < 85.0 and marcha_atual > 0:
+                trans_temp += (0.1 * 0.2) # 0.2 é o cycle time
+                
             data = db.get_message_by_name('GEARBOX_STATUS').encode({
-                'Current_Gear': marcha_atual
+                'Current_Gear': marcha_atual,
+                'Clutch_Engaged': clutch,
+                'Transmission_Temp': int(trans_temp)
             })
             
-            # Montagem do Frame CAN (Camada de Enlace)
             msg = can.Message(arbitration_id=0x100, data=data, is_extended_id=False)
-            
-            # Transmissao (Camada Fisica Virtual)
             bus.send(msg)
             
-            # Saida no terminal apenas para debug visual
-            print(f"[{tempo_decorrido:.1f}s] TCM Tx -> Marcha: {marcha_atual}")
+            # LOG RESTAURADO: Visualização da Mensagem M1 no Terminal
+            print(f"[{tempo_decorrido:.1f}s] TCM Tx M1 -> Marcha: {marcha_atual} | Embr: {clutch} | Temp: {int(trans_temp)}°C")
             
-            # Restricao de tempo de ciclo estrito (200ms)
             time.sleep(0.2)
             
-    except KeyboardInterrupt:
-        print("\nTCM Desligado pelo usuario.")
-    finally:
-        bus.shutdown()
+    except KeyboardInterrupt: pass
+    finally: bus.shutdown()
 
 if __name__ == "__main__":
     iniciar_tcm()
