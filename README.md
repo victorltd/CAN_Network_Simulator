@@ -11,8 +11,29 @@ O simulador é dividido em três módulos independentes (ECUs) que rodam simulta
 * **TCM (Transmission Control Module):** Lê um perfil de direção de um arquivo CSV e dita a marcha atual do veículo.
 * **ECM (Engine Control Module):** O "cérebro". Recebe a marcha, calcula a dinâmica do RPM (com limites mecânicos), processa a física da velocidade e calcula o odômetro.
 * **ICM (Instrument Cluster Module):** O painel de instrumentos. Escuta a rede e exibe a telemetria consolidada em uma interface limpa.
-* **CAN Sniffer:** Ferramenta extra para monitorar o tráfego bruto da rede CAN simulada.
-* **DBC Generator:** Script para gerar ou modificar arquivos DBC customizados.
+* **CAN Trace Analyzer:** Aplicativo web para análise offline de logs CAN gerados pelo simulador.
+* **Makefile:** Automação para inicialização simultânea dos nós ECUs.
+
+---
+
+## 📊 CAN Trace Analyzer
+
+O **CAN Trace Analyzer** é um aplicativo web desenvolvido com **Streamlit** para análise offline de logs CAN. Ele permite:
+
+- **Visualização de Traces Brutos:** Exibe o tráfego de mensagens CAN em formato tabular, com filtros por ID, busca livre e paginação para lidar com grandes volumes de dados.
+- **Decodificação de Sinais:** Utiliza o arquivo DBC para decodificar payloads e exibir valores físicos dos sinais (RPM, velocidade, etc.).
+- **Gráficos Interativos:** Plota a evolução temporal de sinais selecionados, com downsampling automático para manter a performance.
+- **Interface Sobria:** Design alinhado ao mercado automotivo, com tema escuro e layout profissional.
+
+### Por que foi criado?
+Este analisador foi desenvolvido para facilitar a validação e depuração dos dados gerados pelo simulador. Em um ambiente real de engenharia automotiva, os logs CAN são essenciais para diagnosticar problemas, otimizar performance e validar protocolos. Ao invés de depender de ferramentas comerciais caras, este aplicativo permite análise local e gratuita, promovendo o aprendizado prático de redes CAN.
+
+### Como usar:
+```bash
+pip install streamlit plotly pandas cantools
+streamlit run analyzerv2.py
+```
+Faça upload dos arquivos `.dbc` e `.asc` (log) na interface web e explore as abas de Trace e Gráficos.
 
 ---
 
@@ -38,6 +59,8 @@ Certifique-se de que os seguintes arquivos estão na mesma pasta (ou subpasta `v
 5. `icm_node.py`
 6. `can_sniffer.py` (opcional)
 7. `dbc_gen.py` (opcional)
+8. `analyzerv2.py` (Analisador de Traces Offline)
+9. `Makefile` (Automação de Inicialização)
 
 ---
 
@@ -92,6 +115,21 @@ python3 icm_node.py
 Opcional: Para monitorar o tráfego CAN bruto:
 ```bash
 python3 can_sniffer.py
+```
+
+---
+
+## 🚀 Execução Automatizada com Makefile
+
+Para facilitar o processo de inicialização, o projeto inclui um **Makefile** que permite iniciar todos os nós ECUs simultaneamente em background com um único comando.
+
+### Por que foi criado?
+O Makefile foi desenvolvido para simplificar o workflow de desenvolvimento e testes. Em vez de abrir três terminais separados e executar cada script manualmente, um comando único inicia todos os nós em background, permitindo foco no desenvolvimento e análise. Isso é especialmente útil para demonstrações rápidas, testes automatizados e ambientes onde a eficiência operacional é prioridade, evitando erros manuais e economizando tempo.
+
+### Como usar:
+```bash
+make start  # Inicia ECM, ICM e TCM em background
+make stop   # Para todos os processos
 ```
 
 ---
