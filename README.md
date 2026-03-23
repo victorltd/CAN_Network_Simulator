@@ -162,6 +162,3 @@ Você pode alterar o comportamento da simulação editando o arquivo `marchas_pr
 *Desenvolvido como projeto de estudo de Engenharia de Computação e Redes Automotivas.*
 
 ---
-
-### Próximo passo sugerido
-Agora que a documentação está pronta, você pode criar um arquivo `.zip` do projeto ou preparar o repositório para o GitHub. Considere também criar um script de automação para abrir os três terminais automaticamente!
